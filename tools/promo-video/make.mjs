@@ -2,7 +2,8 @@
 //
 // 使い方: アプリをローカルで開いた状態（serve.bat で http://localhost:8081/）で
 //   node tools/promo-video/make.mjs [land] [port]
-// land = 横長1920×1080（YouTube・SNS用）、port = 縦長1080×1920（スマホで見る・送る用）。指定が無ければ両方。
+// land = 横長1920×1080（YouTube・SNS用）、port = 縦長1080×1920（スマホで見る・送る用）、app = アプリの使い方に入れる版
+// （720×1280・音なし、help-img/promo.mp4 と promo.webp。これだけはgitに入れる）。指定が無ければ全部。
 // 撮影専用の空のChrome（ヘッドレス）で、舞台のページ（stage.html）の中のスマホ枠にアプリを入れ、見本データ（../help-shots/seed.js）で
 // 下の SCENES の台本どおりに操作しながら録画する。字幕は舞台のページに出す。印と指は使い方の動画と同じ ../help-shots/overlay.js。
 // 映像はページ内のWebCodecs（H.264）、BGMは bgm/sorairo-pop.mp3 を動画の長さに伸ばして（ループ版の曲）AACにし、
@@ -20,7 +21,13 @@ import { buildMp4 } from '../help-shots/mp4.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..');
 const BASE = 'http://localhost:8081/';
-const LAYOUTS = { land: { w: 1920, h: 1080 }, port: { w: 1080, h: 1920 } };
+// app = アプリの「使い方」に入れる版（縦長の舞台を720×1280に縮め、音なし。help-img/promo.mp4 と静止画 promo.webp に書く）。
+// 音なしにするのは、軽くするためと、BGMの曲を公開リポジトリ（GitHub Pages）の中に置かないため（曲の配布条件）
+const LAYOUTS = {
+  land: { w: 1920, h: 1080 },
+  port: { w: 1080, h: 1920 },
+  app: { w: 1080, h: 1920, stage: 'port', out: { w: 720, h: 1280 }, qp: 27, audio: false },
+};
 const ONLY = process.argv.slice(2).filter((a) => LAYOUTS[a]);
 const QP = Number(process.env.PROMO_QP) || 22; // 小さいほど高画質・大きいファイル（スマホの画面の細かい文字が崩れないよう低め）
 const SCALE = 2; // 2倍の細かさで描いて縮める（文字の輪郭をくっきりさせる）
@@ -323,6 +330,11 @@ const ENCODER_HELPER = `
     if (st.error) throw new Error(st.error);
     return { description: __b64(st.description), count: st.chunks.length };
   };
+  window.__poster = async (b64, width, height) => {
+    const bmp = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob(), { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' });
+    const c = new OffscreenCanvas(width, height); c.getContext('2d').drawImage(bmp, 0, 0);
+    return __b64(new Uint8Array(await (await c.convertToBlob({ type: 'image/webp', quality: 0.8 })).arrayBuffer()));
+  };
   window.__encChunks = (from, n) => window.__enc.chunks.slice(from, from + n).map((c) => ({ b: __b64(c.b), key: c.key, ts: c.ts }));
   // BGMを動画の長さに伸ばし（ループ版の曲を繰り返す）、最初と最後をフェードしてAACにする
   window.__audio = async (url, durSec) => {
@@ -386,12 +398,14 @@ async function main() {
     const seed = readFileSync(path.join(root, 'tools/help-shots/seed.js'), 'utf8');
 
     for (const layout of layouts) {
-      const { w, h } = LAYOUTS[layout];
+      const L = LAYOUTS[layout];
+      const { w, h } = L;
+      const ow = L.out ? L.out.w : w, oh = L.out ? L.out.h : h;
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: SCALE, mobile: false });
       // まっさらな見本データ（iframeの中のアプリも同じlocalStorageを使う）
       await go(BASE);
       await evaluate('localStorage.clear()'); // 最初の場面は本物の「初めて開いた」状態。見本データは台本の途中（reseed）で入れる
-      await go(`${BASE}tools/promo-video/stage.html?layout=${layout}`);
+      await go(`${BASE}tools/promo-video/stage.html?layout=${L.stage || layout}`);
       await evaluate(`S.load(${JSON.stringify(BASE)})`);
       await sleep(1500);
       const INJECT = `(() => { const w = S.win(); w.eval(${JSON.stringify(FIND_HELPER)}); w.eval(${JSON.stringify(overlay)}); w.__H.veil(0); })()`;
@@ -456,7 +470,7 @@ async function main() {
 
       // 映像
       await evaluate(ENCODER_HELPER);
-      await evaluate(`__encStart(${w}, ${h}, ${QP})`);
+      await evaluate(`__encStart(${ow}, ${oh}, ${L.qp || QP})`);
       const bounds = [...frames.map((f) => Math.round(f.t - start)), Math.round(end - start)];
       const durations = frames.map((f, i) => Math.max(1, bounds[i + 1] - bounds[i]));
       const inputTs = [];
@@ -475,13 +489,19 @@ async function main() {
       chunks.forEach((c, i) => { if (c.ts !== inputTs[i]) throw new Error(`フレームの順番が入れ替わっています（${i}番目）`); });
 
       // 音
-      const audio = await evaluate(`__audio(${JSON.stringify(BASE + BGM)}, ${ts / 1000})`, 120000);
+      const audio = L.audio === false ? null : await evaluate(`__audio(${JSON.stringify(BASE + BGM)}, ${ts / 1000})`, 120000);
       const mp4 = buildMp4({
-        width: w, height: h, avcC: Buffer.from(enc.description, 'base64'),
+        width: ow, height: oh, avcC: Buffer.from(enc.description, 'base64'),
         samples: chunks.map((c, i) => ({ data: Buffer.from(c.b, 'base64'), durationMs: durations[i], key: c.key })),
-        audio: { sampleRate: audio.sampleRate, channels: 2, asc: Buffer.from(audio.asc, 'base64'), frames: audio.frames.map((f) => Buffer.from(f, 'base64')), frameSamples: 1024 },
+        audio: audio && { sampleRate: audio.sampleRate, channels: 2, asc: Buffer.from(audio.asc, 'base64'), frames: audio.frames.map((f) => Buffer.from(f, 'base64')), frameSamples: 1024 },
       });
-      const outFile = path.join(outDir, `compstack-promo-${layout}.mp4`);
+      const outFile = layout === 'app' ? path.join(root, 'help-img', 'promo.mp4') : path.join(outDir, `compstack-promo-${layout}.mp4`);
+      if (layout === 'app') {
+        // 再生前に出す静止画（最初のカードが出そろった所）
+        const pf = frames.find((f) => f.t - start >= 3600) || frames[0];
+        const webp = await evaluate(`__poster(${JSON.stringify(readFileSync(pf.file).toString('base64'))}, ${ow}, ${oh})`, 60000);
+        writeFileSync(path.join(root, 'help-img', 'promo.webp'), Buffer.from(webp, 'base64'));
+      }
       writeFileSync(outFile, mp4);
       console.log(`${layout}: ${(ts / 1000).toFixed(1)}秒・${frames.length}フレーム・${(mp4.length / 1024 / 1024).toFixed(1)}MB → ${path.relative(root, outFile)}`);
     }

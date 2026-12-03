@@ -1,7 +1,7 @@
 // 静的アセットのみをオフラインキャッシュする。バックエンドAPIは持たないため素通し対象はない。
 
 // js/app.jsのAPP_VERSIONと必ず同じ番号にする(「その他の設定」のバージョン表示で比べる)
-const CACHE_NAME = 'training-menu-v83';
+const CACHE_NAME = 'training-menu-v84';
 // index.htmlで読み込むローカルファイルはすべてここに入れること（漏れるとオフライン起動に失敗する）。
 // 動画(media/)は容量が大きくRangeリクエストとも相性が悪いため対象外。
 const ASSETS = [
@@ -29,6 +29,7 @@ const ASSETS = [
   './js/app.js',
   // 使い方の動画の静止画(tools/help-shots/record.mjsで録画。動画を増やした・名前を変えた時はここも直す)。
   // 動画(help-img/*.mp4、合計6MBほど)は大きいので入れない(見た時だけ読み込む。電波が無い時は静止画だけ出る)
+  './help-img/promo.webp', // 紹介動画（promo.mp4）の再生前の静止画
   './help-img/flow-plan.webp',
   './help-img/flow-start.webp',
   './help-img/flow-done.webp',

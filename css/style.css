@@ -264,6 +264,18 @@ html, body {
   background: #1a1512;
 }
 .help-shot-flow { margin-top: 8px; }
+/* 紹介動画（help-img/promo.mp4、縦長・音なし）。縦に長すぎないよう幅を抑えて真ん中に。全画面は再生ボタンの横から */
+.help-promo {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  aspect-ratio: 720 / 1280;
+  margin: 4px auto 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #1a1512;
+}
 .help-video { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* 押して止めた時だけ真ん中に再生の印 */
 .help-video-paused {

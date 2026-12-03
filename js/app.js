@@ -34,7 +34,7 @@ function wireThemePicker() {
 // 今動いている画面のプログラムのバージョン。**service-worker.jsのCACHE_NAME(training-menu-vN)を上げる時は必ず一緒に上げる**。
 // 「その他の設定」に、これとオフライン用キャッシュの番号・読み込んだ時刻を出し、引っぱって更新で本当に新しくなったかを確かめられるようにする
 // (2026-10-07 ユーザー要望「本当に更新できてる？」)。
-const APP_VERSION = 83;
+const APP_VERSION = 84;
 const APP_LOADED_AT = new Date();
 
 async function renderAppVersion() {
@@ -3035,7 +3035,7 @@ function closeHelp() {
   if (!sheet || !sheet.classList.contains('open')) return;
   sheet.classList.remove('open');
   unlockBodyScroll();
-  sheet.querySelectorAll('video.help-video').forEach((v) => v.pause());
+  sheet.querySelectorAll('video.help-video, video.help-promo').forEach((v) => v.pause());
 }
 
 // 使い方の動画は、画面に入った時だけ読み込んで再生し、外れたら止める（全部を一度に読み込まない。1本200〜600KB）。

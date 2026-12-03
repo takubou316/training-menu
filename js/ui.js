@@ -2612,7 +2612,11 @@ function renderHelp(screenKey) {
     return `<details class="help-screen"><summary><span>${escapeHtml(s.name)}</span><span class="help-chevron" aria-hidden="true">▾</span></summary>${helpScreenItemsHtml(s)}</details>`;
   }).join('');
   const tips = `<ul class="help-tips">${HELP_TIPS.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
+  // 紹介動画（tools/promo-video/make.mjs app で作る。約3分・音なし・字幕つき）。大きいので押した時だけ読み込む
+  const promo = `<h4 class="help-heading">3分でわかる紹介動画</h4><p class="hint-text help-hint">できることを、実際の画面で順番に見られます（音は出ません）。</p>
+    <video class="help-promo" controls playsinline preload="none" width="720" height="1280" poster="help-img/promo.webp" src="help-img/promo.mp4"></video>`;
   body.innerHTML = `<p class="help-summary">筋トレ・運動のメニューを作って、やったことを記録するアプリです。</p>
+    ${promo}
     <h4 class="help-heading">使い方の流れ</h4>${flow}
     <h4 class="help-heading">画面ごとの説明</h4><p class="hint-text help-hint">押すと開きます。各画面の見出しの横の「？」からも見られます。</p>${screens}
     <h4 class="help-heading">ことばの意味</h4>${helpGlossaryHtml(null)}
