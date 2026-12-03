@@ -381,7 +381,8 @@ async function main() {
   const profile = mkdtempSync(path.join(tmpdir(), 'compstack-promo-'));
   const work = mkdtempSync(path.join(root, '.promo-work-'));
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
-    '--no-default-browser-check', '--hide-scrollbars', '--lang=ja', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
+    '--no-default-browser-check', '--hide-scrollbars', '--lang=ja', '--autoplay-policy=no-user-gesture-required',
+    `--force-device-scale-factor=${SCALE}`, 'about:blank'] /* 録画（screencast）はEmulationの倍率が効かず実寸で届くため、起動時に倍率を決める（2026-12-04） */, { stdio: 'ignore' });
   try {
     const ws = new WebSocket(await connect(profile));
     await withTimeout(new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', () => reject(new Error('Chromeにつなげませんでした')), { once: true }); }), 'WebSocket');
@@ -401,7 +402,7 @@ async function main() {
       const L = LAYOUTS[layout];
       const { w, h } = L;
       const ow = L.out ? L.out.w : w, oh = L.out ? L.out.h : h;
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: SCALE, mobile: false });
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 0, mobile: false });
       // まっさらな見本データ（iframeの中のアプリも同じlocalStorageを使う）
       await go(BASE);
       await evaluate('localStorage.clear()'); // 最初の場面は本物の「初めて開いた」状態。見本データは台本の途中（reseed）で入れる

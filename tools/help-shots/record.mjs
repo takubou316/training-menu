@@ -481,7 +481,10 @@ async function main() {
   const profile = mkdtempSync(path.join(tmpdir(), 'compstack-help-video-'));
   const chrome = spawn(findChrome(), [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--lang=ja', 'about:blank',
+    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--lang=ja',
+    // 画面の細かさはここで決める（2026-12-04）。Emulationで指定した倍率は静止画の撮影には効くが、録画（Page.startScreencast）は
+    // 実寸（横375px）のまま届き、それを引き伸ばしていたので文字がギザギザだった。ブラウザ自体をこの倍率の画面として起動すると録画も細かくなる
+    `--force-device-scale-factor=${DPR}`, 'about:blank',
   ], { stdio: 'ignore' });
   try {
     const ws = new WebSocket(await connect(profile));
@@ -514,7 +517,7 @@ async function main() {
     const dataPath = path.join(root, 'js', 'help-videos.js');
     const data = {};
     for (const video of videos) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: video.height, deviceScaleFactor: dprFor(video.height), mobile: true });
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: video.height, deviceScaleFactor: 0, mobile: true /* 倍率は起動時の --force-device-scale-factor のまま（高い動画は書き出す時に縮める） */ });
       // 毎回まっさらな見本データから始める（前の台本で足した予定などを持ち越さない）
       await load();
       await evaluate('localStorage.clear()');

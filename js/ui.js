@@ -2556,10 +2556,11 @@ function helpVideoHtml(id, extraClass = '') {
   const v = typeof HELP_VIDEOS !== 'undefined' && HELP_VIDEOS[id];
   if (!v) return '';
   const src = `help-img/${escapeHtml(id)}`;
+  // 動画は撮り直しても同じ名前なので、版数を付けて古い動画が端末に残らないようにする（静止画はサービスワーカーが版ごとに入れ替える）
   // キーボード・読み上げでも止める／動かすができるよう、全体をボタンにする（Codexレビュー指摘）
   return `<figure class="help-shot${extraClass}" style="aspect-ratio:${v.w}/${v.h}" role="button" tabindex="0" aria-pressed="false" aria-label="操作の動画を一時停止">
     <video class="help-video" muted loop playsinline disablepictureinpicture preload="none" width="${v.w}" height="${v.h}"
-      poster="${src}.webp" data-src="${src}.mp4" aria-hidden="true"></video>
+      poster="${src}.webp" data-src="${src}.mp4?v=${APP_VERSION}" aria-hidden="true"></video>
     <span class="help-video-paused" aria-hidden="true">▶</span></figure>`;
 }
 
@@ -2614,7 +2615,7 @@ function renderHelp(screenKey) {
   const tips = `<ul class="help-tips">${HELP_TIPS.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
   // 紹介動画（tools/promo-video/make.mjs app で作る。約3分・音なし・字幕つき）。大きいので押した時だけ読み込む
   const promo = `<h4 class="help-heading">3分でわかる紹介動画</h4><p class="hint-text help-hint">できることを、実際の画面で順番に見られます（音は出ません）。</p>
-    <video class="help-promo" controls playsinline preload="none" width="720" height="1280" poster="help-img/promo.webp" src="help-img/promo.mp4"></video>`;
+    <video class="help-promo" controls playsinline preload="none" width="720" height="1280" poster="help-img/promo.webp" src="help-img/promo.mp4?v=${APP_VERSION}"></video>`;
   body.innerHTML = `<p class="help-summary">筋トレ・運動のメニューを作って、やったことを記録するアプリです。</p>
     ${promo}
     <h4 class="help-heading">使い方の流れ</h4>${flow}
