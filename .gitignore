@@ -3,3 +3,8 @@ __pycache__/
 
 # 使い方の動画の録画中の作業フォルダ（tools/help-shots/record.mjs）
 .help-video-work-*/
+
+# 紹介動画（tools/promo-video）: BGMの音楽ファイルは配布条件で単体の公開が禁止なので入れない。作業フォルダと出来上がりの動画も入れない
+tools/promo-video/bgm/
+tools/promo-video/out/
+.promo-work-*/

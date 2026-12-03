@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Compstack 紹介動画の舞台</title>
+<!-- 紹介動画（tools/promo-video/make.mjs）の録画用の舞台。アプリ本体は iframe の中で動かし、横に字幕を出す。
+     ?layout=land（横長1920×1080）/ port（縦長1080×1920）。アプリ本体からは読み込まれない。 -->
+<style>
+  :root { --accent: #ff9d5c; --bg1: #1d1714; --bg2: #2a1d16; --text: #f6efe9; --dim: #c9b8aa; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: radial-gradient(ellipse at 30% 20%, var(--bg2), var(--bg1) 70%); color: var(--text);
+    font-family: "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif; }
+  #brand { position: absolute; display: flex; align-items: center; gap: 14px; font-weight: 800; letter-spacing: .04em; opacity: .9; }
+  #brand img { border-radius: 22%; }
+  #phone { position: absolute; border-radius: 56px; background: #0d0b0a; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 3px #3b2f28 inset; }
+  #screen { position: absolute; overflow: hidden; border-radius: 40px; background: #000; }
+  #app { border: 0; width: 375px; height: 720px; transform-origin: 0 0; display: block; }
+  #phone-veil { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .35s; pointer-events: none; }
+  #cap { position: absolute; transition: opacity .45s, transform .45s; }
+  #cap.hide { opacity: 0; transform: translateY(18px); }
+  #cap-step { color: var(--accent); font-weight: 800; letter-spacing: .08em; }
+  #cap-title { font-weight: 800; line-height: 1.3; }
+  #cap-sub { color: var(--dim); font-weight: 600; line-height: 1.55; }
+  #card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center;
+    background: radial-gradient(ellipse at 50% 40%, #33241b, var(--bg1) 70%); opacity: 0; transition: opacity .6s; }
+  #card.on { opacity: 1; }
+  #card img { border-radius: 22%; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  #card .name { font-weight: 900; letter-spacing: .06em; }
+  #card .copy { color: var(--text); font-weight: 700; line-height: 1.5; }
+  #card .note { color: var(--dim); font-weight: 600; }
+  #veil { position: absolute; inset: 0; background: #000; opacity: 1; transition: opacity .6s; pointer-events: none; }
+
+  /* 横長: 左に字幕、右にスマホ */
+  body.land #brand { left: 90px; top: 64px; font-size: 34px; }
+  body.land #brand img { width: 56px; height: 56px; }
+  body.land #phone { left: 1180px; top: 50px; width: 540px; height: 980px; }
+  body.land #screen { left: 22px; top: 22px; width: 496px; height: 936px; }
+  body.land #cap { left: 110px; top: 330px; width: 960px; }
+  body.land #cap-step { font-size: 30px; margin-bottom: 22px; }
+  body.land #cap-title { font-size: 68px; margin-bottom: 30px; }
+  body.land #cap-sub { font-size: 36px; }
+  body.land #card img { width: 220px; height: 220px; }
+  body.land #card .name { font-size: 96px; }
+  body.land #card .copy { font-size: 48px; }
+  body.land #card .note { font-size: 30px; }
+
+  /* 縦長: 上に字幕、下にスマホ */
+  body.port #brand { left: 60px; top: 56px; font-size: 34px; }
+  body.port #brand img { width: 56px; height: 56px; }
+  body.port #phone { left: 115px; top: 470px; width: 850px; height: 1410px; border-radius: 70px; }
+  body.port #screen { left: 26px; top: 26px; width: 798px; height: 1358px; border-radius: 52px; }
+  body.port #cap { left: 70px; top: 150px; width: 940px; }
+  body.port #cap-step { font-size: 28px; margin-bottom: 12px; }
+  body.port #cap-title { font-size: 60px; margin-bottom: 14px; }
+  body.port #cap-sub { font-size: 32px; }
+  body.port #card img { width: 260px; height: 260px; }
+  body.port #card .name { font-size: 104px; }
+  body.port #card .copy { font-size: 52px; padding: 0 60px; }
+  body.port #card .note { font-size: 32px; }
+</style>
+</head>
+<body>
+  <div id="brand"><img src="../../icons/icon-192.png" alt=""><span>Compstack</span></div>
+  <div id="cap" class="hide"><div id="cap-step"></div><div id="cap-title"></div><div id="cap-sub"></div></div>
+  <div id="phone"><div id="screen"><iframe id="app" title="Compstack"></iframe><div id="phone-veil"></div></div></div>
+  <div id="card"></div>
+  <div id="veil"></div>
+<script>
+  const layout = new URLSearchParams(location.search).get('layout') === 'port' ? 'port' : 'land';
+  document.body.className = layout;
+  const screenEl = document.getElementById('screen');
+  const app = document.getElementById('app');
+  // アプリの画面（375×720のスマホの画面）を枠いっぱいに拡大する
+  const scale = screenEl.clientWidth / 375;
+  app.style.height = `${Math.round(screenEl.clientHeight / scale)}px`;
+  app.style.transform = `scale(${scale})`;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const $ = (id) => document.getElementById(id);
+  window.S = {
+    layout,
+    load(url) { return new Promise((r) => { app.onload = () => r(); app.src = url; }); },
+    win() { return app.contentWindow; },
+    async cap(step, title, sub) {
+      const c = $('cap');
+      if (!c.classList.contains('hide')) { c.classList.add('hide'); await sleep(450); }
+      $('cap-step').textContent = step || '';
+      $('cap-title').innerHTML = title || '';
+      $('cap-sub').innerHTML = sub || '';
+      if (title) c.classList.remove('hide');
+    },
+    hideCap() { $('cap').classList.add('hide'); },
+    async dim(on) { $('phone-veil').style.opacity = on ? '1' : '0'; await sleep(380); },
+    async card(html) { const c = $('card'); if (html) { c.innerHTML = html; c.classList.add('on'); } else c.classList.remove('on'); await sleep(650); },
+    async veil(on) { $('veil').style.opacity = on ? '1' : '0'; await sleep(650); },
+  };
+</script>
+</body>
+</html>
