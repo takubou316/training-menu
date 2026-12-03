@@ -2542,6 +2542,46 @@ function renderPatchNotes(seenVersion, currentVersion) {
   body.innerHTML = `<p class="hint-text patch-current">いま使っている版: v${currentVersion}</p>${entries || '<p class="empty-text">まだ更新内容はありません</p>'}`;
 }
 
+// ===== 使い方（ヘルプ、2026-12-03〜。文章はjs/help-data.js） =====
+function helpGlossaryHtml(terms) {
+  const list = terms ? HELP_GLOSSARY.filter((g) => terms.includes(g.term)) : HELP_GLOSSARY;
+  if (list.length === 0) return '';
+  return `<dl class="help-glossary">${list.map((g) => `<div class="help-term"><dt>${escapeHtml(g.term)}</dt><dd>${escapeHtml(g.text)}</dd></div>`).join('')}</dl>`;
+}
+
+function helpScreenItemsHtml(screen) {
+  return `<p class="help-summary">${escapeHtml(screen.summary)}</p>
+    <dl class="help-items">${screen.items.map((it) => `<div class="help-item"><dt>${escapeHtml(it.label)}</dt><dd>${escapeHtml(it.text)}</dd></div>`).join('')}</dl>`;
+}
+
+// screenKeyがあればその画面の説明だけ（＋その画面で出てくる言葉）、無ければ使い方全体
+function renderHelp(screenKey) {
+  const body = document.getElementById('help-body');
+  const title = document.getElementById('help-title');
+  if (!body) return;
+  const screen = screenKey ? HELP_SCREENS[screenKey] : null;
+  if (screen) {
+    if (title) title.textContent = `「${screen.name}」の使い方`;
+    const glossary = helpGlossaryHtml(screen.terms);
+    body.innerHTML = `${helpScreenItemsHtml(screen)}
+      ${glossary ? `<h4 class="help-heading">この画面で出てくる言葉</h4>${glossary}` : ''}
+      <button type="button" class="ghost-pill-btn help-all-btn" data-help-all>アプリ全体の使い方を見る</button>`;
+    return;
+  }
+  if (title) title.textContent = 'Compstackの使い方';
+  const flow = `<ol class="help-flow">${HELP_FLOW.map((s) => `<li><span class="help-flow-title">${escapeHtml(s.title)}</span><span class="help-flow-text">${escapeHtml(s.text)}</span></li>`).join('')}</ol>`;
+  const screens = HELP_SCREEN_ORDER.filter((k) => HELP_SCREENS[k]).map((k) => {
+    const s = HELP_SCREENS[k];
+    return `<details class="help-screen"><summary><span>${escapeHtml(s.name)}</span><span class="help-chevron" aria-hidden="true">▾</span></summary>${helpScreenItemsHtml(s)}</details>`;
+  }).join('');
+  const tips = `<ul class="help-tips">${HELP_TIPS.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`;
+  body.innerHTML = `<p class="help-summary">筋トレ・運動のメニューを作って、やったことを記録するアプリです。</p>
+    <h4 class="help-heading">使い方の流れ</h4>${flow}
+    <h4 class="help-heading">画面ごとの説明</h4><p class="hint-text help-hint">押すと開きます。各画面の見出しの横の「？」からも見られます。</p>${screens}
+    <h4 class="help-heading">ことばの意味</h4>${helpGlossaryHtml(null)}
+    <h4 class="help-heading">知っておくと安心なこと</h4>${tips}`;
+}
+
 // ===== ちょこっと記録(2026-10-07〜、データはjs/storage.jsのloadQuickPresets/loadQuickLog) =====
 function quickAmountText(amount, timed) {
   return timed ? `${amount}秒` : `${amount}回`;

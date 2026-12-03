@@ -34,7 +34,7 @@ function wireThemePicker() {
 // 今動いている画面のプログラムのバージョン。**service-worker.jsのCACHE_NAME(training-menu-vN)を上げる時は必ず一緒に上げる**。
 // 「その他の設定」に、これとオフライン用キャッシュの番号・読み込んだ時刻を出し、引っぱって更新で本当に新しくなったかを確かめられるようにする
 // (2026-10-07 ユーザー要望「本当に更新できてる？」)。
-const APP_VERSION = 79;
+const APP_VERSION = 80;
 const APP_LOADED_AT = new Date();
 
 async function renderAppVersion() {
@@ -3015,6 +3015,38 @@ function wirePatchNotes() {
   renderPatchNotesDot();
 }
 
+// ===== 使い方（ヘルプ、2026-12-03〜）。ヘッダーの「使い方」は全体、各画面の「？」はその画面の説明 =====
+function openHelp(screenKey) {
+  const sheet = document.getElementById('help-sheet');
+  renderHelp(screenKey || null);
+  const wasOpen = sheet.classList.contains('open');
+  if (!wasOpen) {
+    sheet.classList.add('open');
+    lockBodyScroll();
+  }
+  // 閉じている(非表示の)間はscrollTopを変えられないので、開いてから先頭に戻す(前回の読みかけの位置で開かないように)
+  const content = sheet.querySelector('.sheet-content');
+  if (content) content.scrollTop = 0;
+}
+
+function closeHelp() {
+  const sheet = document.getElementById('help-sheet');
+  if (!sheet || !sheet.classList.contains('open')) return;
+  sheet.classList.remove('open');
+  unlockBodyScroll();
+}
+
+function wireHelp() {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-help-open]');
+    if (btn) openHelp(btn.dataset.helpOpen);
+  });
+  document.getElementById('help-sheet').addEventListener('click', (e) => {
+    if (e.target.closest('[data-help-close]')) closeHelp();
+    else if (e.target.closest('[data-help-all]')) openHelp(null);
+  });
+}
+
 function wireQuickLog() {
   document.getElementById('home-quick-section').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-quick-log]');
@@ -3389,6 +3421,7 @@ function init() {
   wireWaistLog();
   wireQuickLog();
   wirePatchNotes();
+  wireHelp();
   wireWarmupSetsToggle();
   wireHoldTargetEdit();
   wireBackup();
@@ -3598,6 +3631,7 @@ function init() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closePatchNotes();
+      closeHelp();
       closeDemoModal();
       closeExercisePicker();
       closeRpeInfoModal();

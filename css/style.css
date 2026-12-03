@@ -164,6 +164,95 @@ html, body {
 }
 .patch-notes-dot[hidden] { display: none; }
 .patch-current { margin: 0 0 12px; }
+/* ===== 使い方（ヘルプ、2026-12-03〜）。ヘッダーの「使い方」と、各画面の見出しの横の「？」 ===== */
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.header-actions .patch-notes-btn { margin-left: 0; }
+.screen-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.screen-title-row h2 { margin: 0; }
+.help-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.record-heading-row .help-btn { margin: 0 auto 16px 0; }
+.log-title-row .log-started-at { margin-left: auto; }
+/* 行はbaseline揃えなので、h2の下の余白(16px)のぶん下にずれないよう上に揃える */
+.log-title-row .help-btn { align-self: flex-start; margin-top: -4px; }
+.help-summary { margin: 0 0 12px; font-size: 14px; line-height: 1.7; }
+.help-heading { margin: 22px 0 10px; font-size: 15px; color: var(--accent); }
+.help-hint { margin: -4px 0 10px; }
+.help-flow { margin: 0; padding: 0; list-style: none; counter-reset: help-step; }
+.help-flow li {
+  position: relative;
+  padding: 0 0 14px 38px;
+  counter-increment: help-step;
+}
+.help-flow li::before {
+  content: counter(help-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}
+.help-flow-title { display: block; font-weight: 700; font-size: 14px; margin-bottom: 2px; line-height: 26px; }
+.help-flow-text, .help-items dd, .help-glossary dd, .help-tips li {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+.help-items, .help-glossary { margin: 0; }
+.help-item, .help-term { padding: 10px 0; border-top: 1px solid var(--border); }
+.help-item:first-child, .help-term:first-child { border-top: none; padding-top: 0; }
+.help-items dt, .help-glossary dt { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+.help-items dd, .help-glossary dd { margin: 0; }
+.help-screen {
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.help-screen summary {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.help-screen summary::-webkit-details-marker { display: none; }
+.help-screen > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.help-screen > .help-items { padding-bottom: 12px; }
+/* 閉じたdetailsの中身はiPhone Safariで残ることがあるので明示して隠す(CLAUDE.md「既知の罠」) */
+.help-screen:not([open]) > :not(summary) { display: none; }
+.help-chevron { margin-left: auto; color: var(--text-dim); transition: transform 0.15s; }
+.help-screen[open] .help-chevron { transform: rotate(180deg); }
+.help-tips { margin: 0; padding-left: 18px; }
+.help-tips li { margin-bottom: 8px; }
+.help-all-btn { display: block; width: 100%; margin-top: 18px; }
+
 .patch-entry {
   padding: 12px 14px;
   margin-bottom: 10px;

@@ -24,8 +24,12 @@ try {
 <div id="app">
   <header class="app-header">
     <h1>Compstack</h1>
-    <!-- 更新内容(パッチノート、js/patch-notes.js)。以前の⟳ボタンの位置。まだ見ていない版があれば印を出す -->
-    <button type="button" id="patch-notes-btn" class="patch-notes-btn" aria-haspopup="dialog">更新内容<span class="patch-notes-dot" id="patch-notes-dot" hidden aria-label="新しい更新があります"></span></button>
+    <div class="header-actions">
+      <!-- 使い方(全体、js/help-data.js)。各画面の見出しの横の「？」はその画面の説明 -->
+      <button type="button" class="patch-notes-btn" data-help-open="" aria-haspopup="dialog">使い方</button>
+      <!-- 更新内容(パッチノート、js/patch-notes.js)。以前の⟳ボタンの位置。まだ見ていない版があれば印を出す -->
+      <button type="button" id="patch-notes-btn" class="patch-notes-btn" aria-haspopup="dialog">更新内容<span class="patch-notes-dot" id="patch-notes-dot" hidden aria-label="新しい更新があります"></span></button>
+    </div>
   </header>
   <!-- 画面の一番上でさらに下へ引っぱると出る「離すと更新」(js/app.jsのwirePullToRefresh) -->
   <div id="pull-refresh" class="pull-refresh" aria-hidden="true">
@@ -43,7 +47,10 @@ try {
       <!-- ちょこっと記録(食後スクワット15回など、ボタン1つで記録)。renderHomeQuickLog()(js/ui.js)が描画する。 -->
       <div id="home-quick-section"></div>
 
-      <h2>今日のメニュー</h2>
+      <div class="screen-title-row">
+        <h2>今日のメニュー</h2>
+        <button type="button" class="help-btn" data-help-open="mode" aria-haspopup="dialog" aria-label="ホームの使い方">？</button>
+      </div>
 
       <!-- トレーニング予定の「今日の予定」。renderTodayFocus()(js/ui.js)が中身を出し分ける:
            予定が無ければ空、今日やる予定があれば「始める」を並べる(済んだものは小さく残す)。 -->
@@ -70,7 +77,10 @@ try {
 
     <!-- ===== 設定画面（要望から作る） ===== -->
     <section id="screen-setup" class="screen">
-      <h2>今日のメニューを作る</h2>
+      <div class="screen-title-row">
+        <h2>今日のメニューを作る</h2>
+        <button type="button" class="help-btn" data-help-open="setup" aria-haspopup="dialog" aria-label="要望から作るの使い方">？</button>
+      </div>
 
       <fieldset class="field-group precheck-group">
         <legend>事前確認：怪我・痛みはありますか？</legend>
@@ -142,7 +152,10 @@ try {
 
     <!-- ===== 自分で作る画面 ===== -->
     <section id="screen-custom" class="screen">
-      <h2 id="custom-screen-title">自分でメニューを作る</h2>
+      <div class="screen-title-row">
+        <h2 id="custom-screen-title">自分でメニューを作る</h2>
+        <button type="button" class="help-btn" data-help-open="custom" aria-haspopup="dialog" aria-label="自分で作るの使い方">？</button>
+      </div>
       <!-- 予定画面から組み合わせ・予定の中身を作る/編集しに来た時だけ出す(js/app.jsのopenCustomEditor)。
            この間は「このメニューで進む」の代わりに保存ボタン(custom-editor-save-btn)を出し、トレーニングは始めない -->
       <div id="custom-editor-banner" class="custom-routine-return" hidden>
@@ -186,7 +199,10 @@ try {
 
     <!-- ===== 生成されたメニュー画面 ===== -->
     <section id="screen-menu" class="screen">
-      <h2>今日のメニュー</h2>
+      <div class="screen-title-row">
+        <h2>今日のメニュー</h2>
+        <button type="button" class="help-btn" data-help-open="menu" aria-haspopup="dialog" aria-label="メニュー確認の使い方">？</button>
+      </div>
       <div id="menu-content"></div>
       <div class="button-row">
         <button class="secondary-btn" id="regenerate-btn">条件を変える</button>
@@ -199,6 +215,7 @@ try {
       <div class="log-title-row">
         <h2>トレーニング中</h2>
         <span class="log-started-at" id="log-started-at"></span>
+        <button type="button" class="help-btn" data-help-open="log" aria-haspopup="dialog" aria-label="トレーニング中の画面の使い方">？</button>
       </div>
       <p class="error-text log-autosave-error" id="log-autosave-error" hidden>途中の記録を自動保存できていません。この状態でアプリを閉じると途中の記録が消えるおそれがあります。端末の空き容量を確認してください。</p>
       <div id="log-content"></div>
@@ -211,6 +228,7 @@ try {
     <section id="screen-record" class="screen">
       <div class="record-heading-row">
         <h2>これまでの記録</h2>
+        <button type="button" class="help-btn" data-help-open="record" aria-haspopup="dialog" aria-label="記録の使い方">？</button>
         <div class="view-mode-icon-toggle" aria-label="記録の表示形式">
           <button type="button" id="view-mode-calendar-btn" class="active" aria-label="カレンダー表示" aria-pressed="true">📅</button>
           <button type="button" id="view-mode-list-btn" aria-label="リスト表示" aria-pressed="false">☰</button>
@@ -306,7 +324,10 @@ try {
 
     <!-- ===== 週間プラン画面 ===== -->
     <section id="screen-weekly" class="screen">
-      <h2>トレーニング予定</h2>
+      <div class="screen-title-row">
+        <h2>トレーニング予定</h2>
+        <button type="button" class="help-btn" data-help-open="weekly" aria-haspopup="dialog" aria-label="予定の使い方">？</button>
+      </div>
       <p class="hint-text">やることと、いつやるかを決めておくと、ホームに今日の予定が出ます。やったかどうかは記録から自動で数えます（動画の予定はホームの「やった」で）。</p>
       <div id="routine-list" class="routine-list"></div>
       <button type="button" class="primary-btn routine-add-btn" id="routine-add-btn">＋ 予定を追加</button>
@@ -320,7 +341,10 @@ try {
 
     <!-- ===== 情報画面（2026-10-27〜、旧「豆知識」。2026-10-28に「AIに聞く」タブは廃止） ===== -->
     <section id="screen-knowledge" class="screen">
-      <h2>情報</h2>
+      <div class="screen-title-row">
+        <h2>情報</h2>
+        <button type="button" class="help-btn" data-help-open="knowledge" aria-haspopup="dialog" aria-label="情報の使い方">？</button>
+      </div>
       <p class="hint-text">教科書（JATIトレーニング指導者テキスト等）を参考にした、種目に限らない一般的な知識です。</p>
 
       <div id="knowledge-today-tip" class="knowledge-today-tip"></div>
@@ -465,6 +489,16 @@ try {
     </div>
   </div>
 
+  <!-- 使い方(ヘルプ、js/help-data.js・js/ui.jsのrenderHelp・js/app.jsのopenHelp)。 -->
+  <div id="help-sheet" class="demo-modal sheet-modal">
+    <div class="demo-modal-backdrop" data-help-close></div>
+    <div class="sheet-content" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <h3 id="help-title" class="sheet-title">使い方</h3>
+      <div id="help-body"></div>
+      <button type="button" class="primary-btn sheet-done-btn" data-help-close>閉じる</button>
+    </div>
+  </div>
+
   <div id="quick-sheet" class="demo-modal sheet-modal">
     <div class="demo-modal-backdrop" data-quick-close></div>
     <div class="sheet-content" role="dialog" aria-modal="true" aria-labelledby="quick-sheet-title">
@@ -579,6 +613,7 @@ try {
 <script src="js/storage.js"></script>
 <script src="js/workout-log.js"></script>
 <script src="js/patch-notes.js"></script>
+<script src="js/help-data.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/session-timer.js"></script>
 <script src="js/hold-timer.js"></script>
