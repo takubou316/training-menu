@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# 使い方の動画の録画中の作業フォルダ（tools/help-shots/record.mjs）
+.help-video-work-*/

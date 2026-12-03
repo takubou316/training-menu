@@ -1,7 +1,7 @@
 // 静的アセットのみをオフラインキャッシュする。バックエンドAPIは持たないため素通し対象はない。
 
 // js/app.jsのAPP_VERSIONと必ず同じ番号にする(「その他の設定」のバージョン表示で比べる)
-const CACHE_NAME = 'training-menu-v81';
+const CACHE_NAME = 'training-menu-v82';
 // index.htmlで読み込むローカルファイルはすべてここに入れること（漏れるとオフライン起動に失敗する）。
 // 動画(media/)は容量が大きくRangeリクエストとも相性が悪いため対象外。
 const ASSETS = [
@@ -17,7 +17,7 @@ const ASSETS = [
   './js/storage.js',
   './js/workout-log.js',
   './js/patch-notes.js',
-  './js/help-shots.js',
+  './js/help-videos.js',
   './js/help-data.js',
   './js/ui.js',
   './js/session-timer.js',
@@ -27,20 +27,26 @@ const ASSETS = [
   './js/sync.js',
   './js/push.js',
   './js/app.js',
-  // 使い方の画像(tools/help-shots/capture.mjsで撮影。画像を増やした・名前を変えた時はここも直す)
-  './help-img/custom.webp',
-  './help-img/graph.webp',
+  // 使い方の動画の静止画(tools/help-shots/record.mjsで録画。動画を増やした・名前を変えた時はここも直す)。
+  // 動画(help-img/*.mp4、合計6MBほど)は大きいので入れない(見た時だけ読み込む。電波が無い時は静止画だけ出る)
+  './help-img/flow-plan.webp',
+  './help-img/flow-start.webp',
+  './help-img/flow-done.webp',
+  './help-img/flow-finish.webp',
+  './help-img/flow-record.webp',
   './help-img/home.webp',
-  './help-img/knowledge.webp',
-  './help-img/log-cardio.webp',
-  './help-img/log-hold.webp',
-  './help-img/log.webp',
-  './help-img/menu-list.webp',
-  './help-img/menu.webp',
-  './help-img/record.webp',
-  './help-img/setup.webp',
-  './help-img/weekly-sheet.webp',
   './help-img/weekly.webp',
+  './help-img/weekly-sheet.webp',
+  './help-img/record.webp',
+  './help-img/graph.webp',
+  './help-img/knowledge.webp',
+  './help-img/setup.webp',
+  './help-img/custom.webp',
+  './help-img/menu.webp',
+  './help-img/menu-list.webp',
+  './help-img/log.webp',
+  './help-img/log-hold.webp',
+  './help-img/log-cardio.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];
@@ -60,6 +66,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // 使い方の動画(help-img/*.mp4)は横取りせずブラウザに任せる。動画は一部ずつ読む(206応答)ので保存できず、
+  // 保存しても一部分を返せないため(Codexレビュー指摘)。電波が無い時は静止画(poster)だけが出る
+  if (new URL(event.request.url).pathname.endsWith('.mp4')) return;
 
   // ネットワーク優先: オンライン時は常に最新のコードを取得し、取れた分だけキャッシュを更新する。
   // オフライン時のみキャッシュにフォールバックする。

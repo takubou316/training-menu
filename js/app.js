@@ -34,7 +34,7 @@ function wireThemePicker() {
 // 今動いている画面のプログラムのバージョン。**service-worker.jsのCACHE_NAME(training-menu-vN)を上げる時は必ず一緒に上げる**。
 // 「その他の設定」に、これとオフライン用キャッシュの番号・読み込んだ時刻を出し、引っぱって更新で本当に新しくなったかを確かめられるようにする
 // (2026-10-07 ユーザー要望「本当に更新できてる？」)。
-const APP_VERSION = 81;
+const APP_VERSION = 82;
 const APP_LOADED_AT = new Date();
 
 async function renderAppVersion() {
@@ -3027,6 +3027,7 @@ function openHelp(screenKey) {
   // 閉じている(非表示の)間はscrollTopを変えられないので、開いてから先頭に戻す(前回の読みかけの位置で開かないように)
   const content = sheet.querySelector('.sheet-content');
   if (content) content.scrollTop = 0;
+  observeHelpVideos();
 }
 
 function closeHelp() {
@@ -3034,6 +3035,47 @@ function closeHelp() {
   if (!sheet || !sheet.classList.contains('open')) return;
   sheet.classList.remove('open');
   unlockBodyScroll();
+  sheet.querySelectorAll('video.help-video').forEach((v) => v.pause());
+}
+
+// 使い方の動画は、画面に入った時だけ読み込んで再生し、外れたら止める（全部を一度に読み込まない。1本200〜600KB）。
+// 閉じた「画面ごとの説明」の中の動画は表示されないので、開くまで読み込まない
+let helpVideoObserver = null;
+// 止まっている時は▶の印を出し、ボタンの状態（読み上げ用）も合わせる
+function setHelpVideoPausedUi(fig, paused) {
+  if (!fig) return;
+  fig.classList.toggle('is-paused', paused);
+  fig.setAttribute('aria-pressed', String(paused));
+  fig.setAttribute('aria-label', paused ? '操作の動画を再生' : '操作の動画を一時停止');
+}
+function playHelpVideo(v) {
+  if (v.dataset.userPaused === '1') return;
+  if (!v.getAttribute('src')) v.src = v.dataset.src;
+  const fig = v.closest('.help-shot');
+  const p = v.play();
+  if (p && p.catch) {
+    p.then(() => setHelpVideoPausedUi(fig, false))
+      // 低電力モード等で自動で動かせない時は、押せば動くことが分かるよう再生の印を出す
+      .catch(() => setHelpVideoPausedUi(fig, true));
+  }
+}
+function observeHelpVideos() {
+  const videos = document.querySelectorAll('#help-body video.help-video');
+  if (!('IntersectionObserver' in window)) {
+    videos.forEach((v) => { v.preload = 'metadata'; });
+    return;
+  }
+  if (!helpVideoObserver) {
+    helpVideoObserver = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        // 3割以上見えている時だけ動かす（Codexレビュー指摘: isIntersectingだけだと少しでも見えていれば動いていた）
+        if (e.isIntersecting && e.intersectionRatio >= 0.3) playHelpVideo(e.target);
+        else e.target.pause();
+      });
+    }, { threshold: [0, 0.3] });
+  }
+  helpVideoObserver.disconnect();
+  videos.forEach((v) => helpVideoObserver.observe(v));
 }
 
 function wireHelp() {
@@ -3044,7 +3086,33 @@ function wireHelp() {
   document.getElementById('help-sheet').addEventListener('click', (e) => {
     if (e.target.closest('[data-help-close]')) closeHelp();
     else if (e.target.closest('[data-help-all]')) openHelp(null);
+    else {
+      // 動画を押すと一時停止／再生
+      const fig = e.target.closest('.help-shot');
+      if (fig) toggleHelpVideo(fig);
+    }
   });
+  // キーボードでも（Enter・スペース）
+  document.getElementById('help-sheet').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const fig = e.target.closest && e.target.closest('.help-shot');
+    if (!fig || e.target !== fig) return;
+    e.preventDefault();
+    toggleHelpVideo(fig);
+  });
+}
+
+function toggleHelpVideo(fig) {
+  const v = fig.querySelector('video.help-video');
+  if (!v) return;
+  if (v.paused) {
+    delete v.dataset.userPaused;
+    playHelpVideo(v);
+  } else {
+    v.dataset.userPaused = '1';
+    v.pause();
+    setHelpVideoPausedUi(fig, true);
+  }
 }
 
 function wireQuickLog() {

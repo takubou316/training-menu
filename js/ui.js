@@ -2549,64 +2549,25 @@ function helpGlossaryHtml(terms) {
   return `<dl class="help-glossary">${list.map((g) => `<div class="help-term"><dt>${escapeHtml(g.term)}</dt><dd>${escapeHtml(g.text)}</dd></div>`).join('')}</dl>`;
 }
 
-// 画像の上の印の位置（HELP_SHOTSのtargetsは画像に対する% [左, 上, 幅, 高さ]）
-function helpMarkStyle(rect) {
-  const [x, y, w, h] = rect;
-  return `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+// 操作の短い繰り返し動画（help-img/<id>.mp4、tools/help-shots/record.mjsで録画。番号の枠・指の印も動画に入っている）。
+// 読み込みは画面に入った時だけ（js/app.jsのwireHelpVideos）。それまでと電波が無い時は最後の場面の静止画(poster)を出す。
+// 押すと一時停止／再生（iPhoneの低電力モードなどで自動で動かない時も、押せば動く）
+function helpVideoHtml(id, extraClass = '') {
+  const v = typeof HELP_VIDEOS !== 'undefined' && HELP_VIDEOS[id];
+  if (!v) return '';
+  const src = `help-img/${escapeHtml(id)}`;
+  // キーボード・読み上げでも止める／動かすができるよう、全体をボタンにする（Codexレビュー指摘）
+  return `<figure class="help-shot${extraClass}" style="aspect-ratio:${v.w}/${v.h}" role="button" tabindex="0" aria-pressed="false" aria-label="操作の動画を一時停止">
+    <video class="help-video" muted loop playsinline disablepictureinpicture preload="none" width="${v.w}" height="${v.h}"
+      poster="${src}.webp" data-src="${src}.mp4" aria-hidden="true"></video>
+    <span class="help-video-paused" aria-hidden="true">▶</span></figure>`;
 }
 
-function helpShotImgHtml(shotId) {
-  const shot = HELP_SHOTS[shotId];
-  return `<img src="help-img/${escapeHtml(shotId)}.webp" width="${shot.w}" height="${shot.h}" alt="" loading="lazy" decoding="async">`;
-}
-
-// 画面ごとの説明の画像。marks = [{ key, num }]（同じ番号の枠を、その項目の場所に出す）
-function helpScreenShotHtml(shotId, marks) {
-  const shot = typeof HELP_SHOTS !== 'undefined' && HELP_SHOTS[shotId];
-  if (!shot) return '';
-  const marksHtml = marks.filter((m) => shot.targets[m.key]).map((m) => `
-    <span class="help-mark" style="${helpMarkStyle(shot.targets[m.key])}"><span class="help-mark-num">${m.num}</span></span>`).join('');
-  return `<figure class="help-shot"><div class="help-shot-inner">${helpShotImgHtml(shotId)}${marksHtml}</div></figure>`;
-}
-
-// 流れの段階の画像。印の場所が真ん中に来るよう横長の窓で切り出し、周りを暗くして「ここ」を示す
-const HELP_FLOW_WINDOW = 0.75; // 窓の高さ（幅に対する比）
-function helpFlowShotHtml(shotRef, tip) {
-  if (!shotRef || typeof HELP_SHOTS === 'undefined') return '';
-  const [shotId, key] = shotRef;
-  const shot = HELP_SHOTS[shotId];
-  const rect = shot && shot.targets[key];
-  if (!rect) return '';
-  const imgH = shot.h / shot.w; // 画像の高さ（幅に対する比）
-  const centerY = ((rect[1] + rect[3] / 2) / 100) * imgH;
-  const top = Math.min(Math.max(0, centerY - HELP_FLOW_WINDOW / 2), Math.max(0, imgH - HELP_FLOW_WINDOW));
-  // 吹き出しは印の下に出し、下に入りきらなければ上、どちらも無理（印が大きい）なら印の中の下端に出す
-  // （窓の外に出ると切れて読めない。Codexレビュー指摘: カレンダーのように大きい印で切れていた）
-  const TIP_SPACE = 0.13; // 吹き出し＋すき間の高さ（幅に対する比、表示幅300pxで約40px）
-  const rectTop = (rect[1] / 100) * imgH - top;
-  const rectBottom = ((rect[1] + rect[3]) / 100) * imgH - top;
-  let tipPlace = '';
-  if (HELP_FLOW_WINDOW - rectBottom < TIP_SPACE) tipPlace = rectTop >= TIP_SPACE ? ' is-above' : ' is-inside';
-  // 印が左右の端に寄っている時は、吹き出しが画像の外に切れないよう印の端に揃える
-  const centerX = rect[0] + rect[2] / 2;
-  const tipSide = centerX > 65 ? ' is-right' : (centerX < 35 ? ' is-left' : '');
-  // margin-topの%は幅に対する比なので、画像を窓の中で上にずらすのに使える
-  return `<figure class="help-shot help-shot-flow" style="aspect-ratio:1/${HELP_FLOW_WINDOW}">
-    <div class="help-shot-inner" style="margin-top:-${(top * 100).toFixed(2)}%">${helpShotImgHtml(shotId)}
-      <span class="help-mark help-mark-spot" style="${helpMarkStyle(rect)}"><span class="help-mark-tip${tipPlace}${tipSide}">${escapeHtml(tip || 'ここ')}</span></span>
-    </div></figure>`;
-}
-
-// 項目に番号を振り、画像はその画像の印を使う最初の項目の前に出す（印の無い項目は番号なし）
+// 項目に番号を振り、動画はその動画を使う最初の項目の前に出す（枠の無い項目は番号なし。番号は動画の中の枠と同じ）
 function helpScreenItemsHtml(screen) {
   let num = 0;
-  const marksByShot = new Map();
   const numbered = screen.items.map((it) => {
     const n = it.marks && it.marks.length ? ++num : null;
-    (it.marks || []).forEach(([shotId, key]) => {
-      if (!marksByShot.has(shotId)) marksByShot.set(shotId, []);
-      marksByShot.get(shotId).push({ key, num: n });
-    });
     return { ...it, num: n };
   });
   const shown = new Set();
@@ -2621,7 +2582,7 @@ function helpScreenItemsHtml(screen) {
       if (shown.has(shotId)) return;
       shown.add(shotId);
       flushList();
-      html += helpScreenShotHtml(shotId, marksByShot.get(shotId));
+      html += helpVideoHtml(shotId);
     });
     const numHtml = it.num ? `<span class="help-item-num">${it.num}</span>` : '';
     list += `<div class="help-item"><dt>${numHtml}${escapeHtml(it.label)}</dt><dd>${escapeHtml(it.text)}</dd></div>`;
@@ -2645,7 +2606,7 @@ function renderHelp(screenKey) {
     return;
   }
   if (title) title.textContent = 'Compstackの使い方';
-  const flow = `<ol class="help-flow">${HELP_FLOW.map((s) => `<li><span class="help-flow-title">${escapeHtml(s.title)}</span><span class="help-flow-text">${escapeHtml(s.text)}</span>${helpFlowShotHtml(s.shot, s.tip)}</li>`).join('')}</ol>`;
+  const flow = `<ol class="help-flow">${HELP_FLOW.map((s) => `<li><span class="help-flow-title">${escapeHtml(s.title)}</span><span class="help-flow-text">${escapeHtml(s.text)}</span>${helpVideoHtml(s.video, ' help-shot-flow')}</li>`).join('')}</ol>`;
   const screens = HELP_SCREEN_ORDER.filter((k) => HELP_SCREENS[k]).map((k) => {
     const s = HELP_SCREENS[k];
     return `<details class="help-screen"><summary><span>${escapeHtml(s.name)}</span><span class="help-chevron" aria-hidden="true">▾</span></summary>${helpScreenItemsHtml(s)}</details>`;
