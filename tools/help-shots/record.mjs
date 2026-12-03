@@ -24,8 +24,10 @@ const ONLY = args;
 const TIMEOUT_MS = 20000; // CDPの1回の操作を待つ上限（台本の実行は SCRIPT_TIMEOUT_MS）
 const SCRIPT_TIMEOUT_MS = 90000;
 const WIDTH = 375;
-const DPR = 2;
-const QP = Number(process.env.HELP_QP) || 32; // 画質（H.264の量子化。小さいほどきれいで重い）
+const DPR = Number(process.env.HELP_DPR) || 3; // iPhone（画面の細かさ3倍）で引き伸ばされて粗く見えないよう3倍で撮る（2026-12-04、2倍では粗いと指摘）
+// ただしH.264（Baseline レベル4.2、この環境で書き出せる上限）の1コマの大きさ（8704マクロブロック）を超える高い動画は、収まる倍率に下げる
+const dprFor = (height) => { for (let d = DPR; d > 1; d -= 0.25) if (Math.ceil((WIDTH * d) / 16) * Math.ceil((height * d) / 16) <= 8704) return d; return 1; };
+const QP = Number(process.env.HELP_QP) || 22; // 2026-12-04: 32では粗いと指摘され22に（容量は約2倍） // 画質（H.264の量子化。小さいほどきれいで重い）
 const CHROME_CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -430,7 +432,7 @@ const FIND_HELPER = `
 
 // 撮った画像（jpeg）を、ページの中のVideoEncoderでH.264にする関数
 const ENCODER_HELPER = `
-  window.__encStart = async (width, height, qp) => {
+  window.__encStart = async (width, height, qp) => { window.__encW = width; window.__encH = height;
     window.__encQp = qp;
     const st = { chunks: [], description: null, error: null };
     window.__enc = st;
@@ -446,7 +448,7 @@ const ENCODER_HELPER = `
       },
       error: (e) => { st.error = String(e); },
     });
-    const config = { codec: 'avc1.42e028', width, height, framerate: 30, bitrateMode: 'quantizer', avc: { format: 'avc' }, latencyMode: 'quality' };
+    const config = { codec: 'avc1.42e02a', width, height, framerate: 30, bitrateMode: 'quantizer', avc: { format: 'avc' }, latencyMode: 'quality' };
     const support = await VideoEncoder.isConfigSupported(config);
     if (!support.supported) throw new Error('H.264の書き出しに対応していません');
     st.encoder.configure(config);
@@ -454,7 +456,8 @@ const ENCODER_HELPER = `
   window.__encFrame = async (b64, tsMs, durMs, key) => {
     const st = window.__enc;
     const blob = await (await fetch('data:image/jpeg;base64,' + b64)).blob();
-    const bmp = await createImageBitmap(blob);
+    // 倍率が半端（2.75倍など）だとコマの大きさが1ピクセルずれることがあるので、書き出す大きさにそろえる
+    const bmp = await createImageBitmap(blob, { resizeWidth: window.__encW, resizeHeight: window.__encH, resizeQuality: 'high' });
     const frame = new VideoFrame(bmp, { timestamp: Math.round(tsMs * 1000), duration: Math.round(durMs * 1000) });
     st.encoder.encode(frame, { keyFrame: key, avc: { quantizer: window.__encQp } });
     frame.close();
@@ -511,7 +514,7 @@ async function main() {
     const dataPath = path.join(root, 'js', 'help-videos.js');
     const data = {};
     for (const video of videos) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: video.height, deviceScaleFactor: DPR, mobile: true });
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: video.height, deviceScaleFactor: dprFor(video.height), mobile: true });
       // 毎回まっさらな見本データから始める（前の台本で足した予定などを持ち越さない）
       await load();
       await evaluate('localStorage.clear()');
@@ -555,7 +558,8 @@ async function main() {
 
       // H.264にする（フレームごとの長さは撮った時刻の差、最後のフレームは終わりまで）
       await evaluate(ENCODER_HELPER);
-      const w = WIDTH * DPR, h = video.height * DPR;
+      const dpr = dprFor(video.height);
+      const w = Math.round(WIDTH * dpr / 2) * 2, h = Math.round(video.height * dpr / 2) * 2; // H.264は偶数の大きさ
       await evaluate(`window.__encStart(${w}, ${h}, ${QP})`);
       let lastKeyAt = -Infinity;
       // フレームの境目の時刻を先に丸めてから差をとる（1つずつ丸めると誤差がたまる）
