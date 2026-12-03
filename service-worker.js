@@ -1,7 +1,7 @@
 // 静的アセットのみをオフラインキャッシュする。バックエンドAPIは持たないため素通し対象はない。
 
 // js/app.jsのAPP_VERSIONと必ず同じ番号にする(「その他の設定」のバージョン表示で比べる)
-const CACHE_NAME = 'training-menu-v80';
+const CACHE_NAME = 'training-menu-v81';
 // index.htmlで読み込むローカルファイルはすべてここに入れること（漏れるとオフライン起動に失敗する）。
 // 動画(media/)は容量が大きくRangeリクエストとも相性が悪いため対象外。
 const ASSETS = [
@@ -17,6 +17,7 @@ const ASSETS = [
   './js/storage.js',
   './js/workout-log.js',
   './js/patch-notes.js',
+  './js/help-shots.js',
   './js/help-data.js',
   './js/ui.js',
   './js/session-timer.js',
@@ -26,6 +27,20 @@ const ASSETS = [
   './js/sync.js',
   './js/push.js',
   './js/app.js',
+  // 使い方の画像(tools/help-shots/capture.mjsで撮影。画像を増やした・名前を変えた時はここも直す)
+  './help-img/custom.webp',
+  './help-img/graph.webp',
+  './help-img/home.webp',
+  './help-img/knowledge.webp',
+  './help-img/log-cardio.webp',
+  './help-img/log-hold.webp',
+  './help-img/log.webp',
+  './help-img/menu-list.webp',
+  './help-img/menu.webp',
+  './help-img/record.webp',
+  './help-img/setup.webp',
+  './help-img/weekly-sheet.webp',
+  './help-img/weekly.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];

@@ -67,6 +67,12 @@
 - 文章は`js/help-data.js`（`HELP_FLOW`・`HELP_SCREENS`（キーは画面id）・`HELP_GLOSSARY`・`HELP_TIPS`）。描画は`js/ui.js`の`renderHelp`、開閉は`js/app.js`の`openHelp`/`closeHelp`（`[data-help-open]`をdocumentで委譲、値が空なら全体）
 - **画面・ボタンの名前を変えたり機能を足したりしたら、`js/help-data.js`の文章も直す**（ボタン名がずれると初めての人を迷わせる）。新しい画面を足したら`HELP_SCREENS`・`HELP_SCREEN_ORDER`と見出しの「？」も足す
 - 専門用語は使わない（使う時は用語集に入れる）。効果をうたう文言・医学的な断定は書かない
+- **画像（2026-12-03〜、v81）**: ユーザー要望「実際の画面のスクショと矢印や強調表示で、どこの話か分かるように」。画面ごとの説明は
+  スクショに項目と同じ番号の枠（`marks`）、使い方の流れは印の周りを暗くして「ここを押す」の吹き出し（`shot`・`tip`、印が真ん中に来る横長の窓で切り出す）。
+  **スクショは手で撮らず`node tools/help-shots/capture.mjs [http://localhost:8081/]`で撮り直す**（ヘッドレスChromeで`tools/help-shots/seed.js`の見本データを入れて撮影し、
+  `help-img/*.webp`と印の位置`js/help-shots.js`を作り直す。手で描いた矢印だと画面を変えるたびにずれるため、場所はセレクタで指定して位置も一緒に生成する）。
+  **画面の見た目・配置を変えたら流し直す**。セレクタが見つからない・範囲の外ならエラーで止まる。画像を増やした・名前を変えたら`service-worker.js`のASSETSも直す。
+  印の色は画像の上なのでテーマによらず固定の黄色（CSS変数にしない例外）
 
 ## 情報タブ（2026-10-27〜）
 

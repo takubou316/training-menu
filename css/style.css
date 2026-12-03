@@ -253,6 +253,86 @@ html, body {
 .help-tips li { margin-bottom: 8px; }
 .help-all-btn { display: block; width: 100%; margin-top: 18px; }
 
+/* 使い方の画像（help-img/、tools/help-shots/capture.mjsで撮影）と、その上の印。
+   印の色は画像（撮影時の配色で固定）の上に重ねるので、テーマで変わらない固定の黄色にしている(CSS変数にしない) */
+.help-shot {
+  position: relative;
+  margin: 10px 0 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #1a1512;
+}
+.help-shot-inner { position: relative; }
+.help-shot img { display: block; width: 100%; height: auto; }
+.help-mark {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #ffd23f;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.help-mark-num, .help-item-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #1a1512;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+/* 番号は枠の左上の外側に出し、枠の中の文字を隠さない(はみ出す分は.help-shotの余白に収める) */
+.help-shot:not(.help-shot-flow) { padding: 12px; }
+.help-mark-num {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.help-item-num { margin-right: 6px; vertical-align: 1px; flex-shrink: 0; }
+/* 流れの画像: 印の周りを暗くし、吹き出しで「ここ」を示す */
+.help-shot-flow { margin-top: 8px; }
+.help-mark-spot {
+  border-width: 3px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+}
+.help-mark-tip {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #1a1512;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.help-mark-tip::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom-color: #ffd23f;
+}
+.help-mark-tip.is-right { left: auto; right: -3px; transform: none; }
+.help-mark-tip.is-right::before { left: auto; right: 14px; transform: none; }
+.help-mark-tip.is-left { left: -3px; transform: none; }
+.help-mark-tip.is-left::before { left: 14px; transform: none; }
+.help-mark-tip.is-above { top: auto; bottom: calc(100% + 10px); }
+.help-mark-tip.is-above::before { top: auto; bottom: -6px; border-bottom: 0; border-top: 6px solid #ffd23f; }
+.help-mark-tip.is-inside { top: auto; bottom: 8px; }
+.help-mark-tip.is-inside::before { display: none; }
+
 .patch-entry {
   padding: 12px 14px;
   margin-bottom: 10px;
