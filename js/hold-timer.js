@@ -222,6 +222,15 @@ function updateHoldTimerMeasuring() {
     slider.dispatchEvent(new Event('input', { bubbles: true }));
     // rangeはstep刻みに丸められるため、表示も実際にスライダーへ反映された値に合わせる
     displaySec = Number(slider.value);
+    // 秒数の数字の帯も合わせる（以前は隠れた入力欄だけ変わり、計った後も帯が元の秒数のままだった。2026-12-03、使い方の動画で発見）
+    const track = slider.closest('.slider-field')?.querySelector('.number-wheel-track');
+    if (track && typeof numberWheelScrollToValue === 'function') {
+      const v = String(slider.value);
+      numberWheelPendingValues.set(track, v);
+      numberWheelScrollToValue(track, v, false);
+      track.setAttribute('aria-valuenow', v);
+      track.setAttribute('aria-valuetext', `${v}${track.dataset.unit || ''}`);
+    }
   }
   if (reachedTarget) {
     // 目標に到達: 終了の合図(2回鳴らす)をしてから止める。値は目標秒数のまま残る。
